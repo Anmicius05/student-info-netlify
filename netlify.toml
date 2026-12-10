@@ -1,0 +1,50 @@
+# Netlify 部署配置：静态站点 + Functions，前端代码无需改动
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+  command = "npm install"
+
+[functions]
+  node_bundler = "esbuild"
+
+# 把前端的 /api/* 请求内部重写到对应的云函数（status 200 = 重写，非跳转）
+# 注意顺序：mine 必须在 :id 之前，否则会被当成 id
+[[redirects]]
+  from = "/api/auth/login"
+  to = "/.netlify/functions/auth-login"
+  status = 200
+
+[[redirects]]
+  from = "/api/auth/register"
+  to = "/.netlify/functions/auth-register"
+  status = 200
+
+[[redirects]]
+  from = "/api/auth/logout"
+  to = "/.netlify/functions/auth-logout"
+  status = 200
+
+[[redirects]]
+  from = "/api/auth/me"
+  to = "/.netlify/functions/auth-me"
+  status = 200
+
+[[redirects]]
+  from = "/api/students/mine"
+  to = "/.netlify/functions/students-mine"
+  status = 200
+
+[[redirects]]
+  from = "/api/students"
+  to = "/.netlify/functions/students-list"
+  status = 200
+
+[[redirects]]
+  from = "/api/students/:id"
+  to = "/.netlify/functions/students-detail?id=:id"
+  status = 200
+
+[[redirects]]
+  from = "/api/setup"
+  to = "/.netlify/functions/setup"
+  status = 200

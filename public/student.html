@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的信息 - 学生信息管理系统</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="navbarSlot"></div>
+  <div class="container" style="padding:1.8rem 0">
+    <h1 class="page-title">我的学生信息</h1>
+    <p class="page-subtitle">登录后查看本人的基本信息</p>
+
+    <div id="alertBox"></div>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="info-grid" id="infoGrid">
+          <div class="empty">加载中...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const user = await App.requireLogin('STUDENT');
+      if (!user) return;
+      document.getElementById('navbarSlot').innerHTML = App.nav(user, 'student');
+      App.bindLogout();
+
+      try {
+        const s = await App.api('/students/mine');
+        const field = (label, value) => '<div class="info-item"><div class="label">' + label + '</div>'
+          + '<div class="value">' + App.esc(value || '-') + '</div></div>';
+        document.getElementById('infoGrid').innerHTML =
+          field('学号', s.sno) + field('姓名', s.name)
+          + field('性别', s.gender === 1 ? '男' : s.gender === 2 ? '女' : '-')
+          + field('年龄', s.age)
+          + field('班级', s.class_name) + field('专业', s.major)
+          + field('手机号', s.phone) + field('邮箱', s.email)
+          + field('录入时间', s.created_at);
+      } catch (err) {
+        document.getElementById('alertBox').innerHTML =
+          '<div class="alert alert-error">' + App.esc(err.message) + '</div>';
+      }
+    })();
+  </script>
+</body>
+</html>

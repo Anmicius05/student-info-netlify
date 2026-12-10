@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 - 学生信息管理系统</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-page">
+  <div class="auth-card card">
+    <div class="card-body">
+      <div class="auth-header">
+        <div class="brand-icon">🎓</div>
+        <h1>学生信息管理系统</h1>
+        <p>Student Information Management System</p>
+      </div>
+
+      <div id="alertBox"></div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="login">登录</button>
+        <button class="tab" data-tab="register">学生注册</button>
+      </div>
+
+      <!-- 登录表单 -->
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="username">账号 / 学号</label>
+          <input class="form-control" id="username" name="username" value="admin" placeholder="管理员输入 admin，学生输入用户名或学号" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">密码</label>
+          <input class="form-control" id="password" name="password" type="password" value="admin" placeholder="请输入密码" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" id="loginBtn">登 录</button>
+      </form>
+
+      <!-- 注册表单 -->
+      <form id="registerForm" hidden>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="regUsername">用户名 *</label>
+            <input class="form-control" id="regUsername" name="username" required placeholder="用于登录">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regSno">学号 *</label>
+            <input class="form-control" id="regSno" name="sno" required placeholder="如 20240010">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="regName">姓名 *</label>
+            <input class="form-control" id="regName" name="name" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regGender">性别 *</label>
+            <select class="form-select" id="regGender" name="gender" required>
+              <option value="1">男</option>
+              <option value="2">女</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="regAge">年龄</label>
+            <input class="form-control" id="regAge" name="age" type="number" min="1" max="120">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regClassName">班级</label>
+            <input class="form-control" id="regClassName" name="class_name" placeholder="如 软件工程1班">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regMajor">专业</label>
+          <input class="form-control" id="regMajor" name="major">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="regPhone">手机号</label>
+            <input class="form-control" id="regPhone" name="phone">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regEmail">邮箱</label>
+            <input class="form-control" id="regEmail" name="email" type="email">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regPassword">密码 *</label>
+          <input class="form-control" id="regPassword" name="password" type="password" minlength="6" required>
+          <div class="help-text">至少 6 位，密码在数据库中以 bcrypt 加密存储</div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" id="regBtn">注 册</button>
+      </form>
+
+      <p class="auth-footer">演示管理员：<b>admin / admin</b></p>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const tabs = document.querySelectorAll('.tab');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const alertBox = document.getElementById('alertBox');
+
+    tabs.forEach(tab => tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const isLogin = tab.dataset.tab === 'login';
+      loginForm.hidden = !isLogin;
+      registerForm.hidden = isLogin;
+      alertBox.innerHTML = '';
+    }));
+
+    function showError(msg) {
+      alertBox.innerHTML = '<div class="alert alert-error">' + App.esc(msg) + '</div>';
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 登录中...';
+      try {
+        const user = await App.api('/auth/login', {
+          method: 'POST',
+          body: {
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value,
+          },
+        });
+        App.toast('欢迎回来，' + (user.name || user.username));
+        location.href = user.role === 'ADMIN' ? '/admin.html' : '/student.html';
+      } catch (err) {
+        showError(err.message);
+        btn.disabled = false; btn.textContent = '登 录';
+      }
+    });
+
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('regBtn');
+      const data = {};
+      new FormData(registerForm).forEach((v, k) => { data[k] = v; });
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 注册中...';
+      try {
+        await App.api('/auth/register', { method: 'POST', body: data });
+        App.toast('注册成功，请登录');
+        tabs[0].click();
+        loginForm.querySelector('#username').value = data.username;
+        loginForm.querySelector('#password').value = '';
+        btn.disabled = false; btn.textContent = '注 册';
+      } catch (err) {
+        showError(err.message);
+        btn.disabled = false; btn.textContent = '注 册';
+      }
+    });
+
+    // 已登录用户直接跳转
+    (async () => {
+      try {
+        const user = await App.api('/auth/me');
+        location.href = user.role === 'ADMIN' ? '/admin.html' : '/student.html';
+      } catch (e) { /* 未登录，停留在本页 */ }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学生管理 - 学生信息管理系统</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="navbarSlot"></div>
+  <div class="container" style="padding:1.8rem 0">
+    <h1 class="page-title">学生信息管理</h1>
+    <p class="page-subtitle">对学生信息进行增加、删除、修改和查询</p>
+
+    <div class="stats">
+      <div class="card stat"><div class="num" id="statTotal">-</div><div class="label">学生总数</div></div>
+      <div class="card stat"><div class="num" id="statPage">-</div><div class="label">当前页记录</div></div>
+      <div class="card stat"><div class="num" id="statSearch">-</div><div class="label">查询关键字</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="toolbar">
+          <div class="search">
+            <input class="form-control" id="keyword" placeholder="输入学号 / 姓名 / 班级 / 专业模糊查询">
+          </div>
+          <button class="btn btn-primary" id="searchBtn">查询</button>
+          <button class="btn btn-outline" id="resetBtn">重置</button>
+          <button class="btn btn-primary" id="addBtn">＋ 新增学生</button>
+        </div>
+
+        <div id="alertBox"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>学号</th><th>姓名</th><th>性别</th><th>年龄</th>
+                <th>班级</th><th>专业</th><th>电话</th><th>创建时间</th><th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    let currentUser = null;
+    let currentPage = 1;
+    const size = 10;
+
+    function showError(msg) {
+      document.getElementById('alertBox').innerHTML = '<div class="alert alert-error">' + App.esc(msg) + '</div>';
+    }
+
+    async function load(page = 1) {
+      currentPage = page;
+      const keyword = document.getElementById('keyword').value.trim();
+      try {
+        const data = await App.api('/students?page=' + page + '&size=' + size + '&keyword=' + encodeURIComponent(keyword));
+        const tbody = document.getElementById('tableBody');
+        if (!data.list.length) {
+          tbody.innerHTML = '<tr><td colspan="9" class="empty">暂无数据，换个关键字试试或新增一条记录</td></tr>';
+        } else {
+          tbody.innerHTML = data.list.map(s => '<tr>'
+            + '<td><b>' + App.esc(s.sno) + '</b></td>'
+            + '<td>' + App.esc(s.name) + '</td>'
+            + '<td>' + (s.gender === 1 ? '男' : s.gender === 2 ? '女' : '-') + '</td>'
+            + '<td>' + App.esc(s.age || '-') + '</td>'
+            + '<td>' + App.esc(s.class_name || '-') + '</td>'
+            + '<td>' + App.esc(s.major || '-') + '</td>'
+            + '<td>' + App.esc(s.phone || '-') + '</td>'
+            + '<td>' + App.esc(s.created_at || '-') + '</td>'
+            + '<td><div class="actions">'
+            + '<button class="btn btn-sm btn-outline btn-edit" data-id="' + s.id + '">编辑</button>'
+            + '<button class="btn btn-sm btn-danger btn-del" data-id="' + s.id + '" data-name="' + App.esc(s.name) + '">删除</button>'
+            + '</div></td></tr>').join('');
+          bindRowButtons();
+        }
+        document.getElementById('statTotal').textContent = data.total;
+        document.getElementById('statPage').textContent = data.list.length;
+        document.getElementById('statSearch').textContent = keyword || '全部';
+        renderPagination(data);
+      } catch (err) {
+        showError(err.message);
+        if (err.status === 401) location.href = '/index.html';
+      }
+    }
+
+    function renderPagination(data) {
+      const box = document.getElementById('pagination');
+      let html = '<button ' + (data.page <= 1 ? 'disabled' : '') + ' data-page="' + (data.page - 1) + '">上一页</button>';
+      for (let p = 1; p <= data.totalPages; p++) {
+        html += '<button class="' + (p === data.page ? 'active' : '') + '" data-page="' + p + '">' + p + '</button>';
+      }
+      html += '<button ' + (data.page >= data.totalPages ? 'disabled' : '') + ' data-page="' + (data.page + 1) + '">下一页</button>';
+      html += '<span class="page-info">共 ' + data.total + ' 条，第 ' + data.page + ' / ' + data.totalPages + ' 页</span>';
+      box.innerHTML = html;
+      box.querySelectorAll('button[data-page]').forEach(btn => {
+        btn.addEventListener('click', () => load(Number(btn.dataset.page)));
+      });
+    }
+
+    function studentFormHtml(s) {
+      s = s || {};
+      return '<div class="modal-head"><h3>' + (s.id ? '编辑学生' : '新增学生') + '</h3>'
+        + '<button class="modal-close" id="modalClose">×</button></div>'
+        + '<form id="studentForm"><div class="card-body">'
+        + '<div class="form-row">'
+        + '<div class="form-group"><label class="form-label">学号 *</label><input class="form-control" name="sno" value="' + App.esc(s.sno || '') + '" required></div>'
+        + '<div class="form-group"><label class="form-label">姓名 *</label><input class="form-control" name="name" value="' + App.esc(s.name || '') + '" required></div>'
+        + '</div><div class="form-row">'
+        + '<div class="form-group"><label class="form-label">性别 *</label><select class="form-select" name="gender"><option value="1" ' + (s.gender === 1 ? 'selected' : '') + '>男</option><option value="2" ' + (s.gender === 2 ? 'selected' : '') + '>女</option></select></div>'
+        + '<div class="form-group"><label class="form-label">年龄</label><input class="form-control" name="age" type="number" min="1" max="120" value="' + App.esc(s.age || '') + '"></div>'
+        + '</div><div class="form-row">'
+        + '<div class="form-group"><label class="form-label">班级</label><input class="form-control" name="class_name" value="' + App.esc(s.class_name || '') + '"></div>'
+        + '<div class="form-group"><label class="form-label">专业</label><input class="form-control" name="major" value="' + App.esc(s.major || '') + '"></div>'
+        + '</div><div class="form-row">'
+        + '<div class="form-group"><label class="form-label">电话</label><input class="form-control" name="phone" value="' + App.esc(s.phone || '') + '"></div>'
+        + '<div class="form-group"><label class="form-label">邮箱</label><input class="form-control" name="email" type="email" value="' + App.esc(s.email || '') + '"></div>'
+        + '</div></div>'
+        + '<div class="modal-foot"><button type="button" class="btn btn-outline" id="cancelBtn">取消</button>'
+        + '<button type="submit" class="btn btn-primary">保存</button></div></form></div>';
+    }
+
+    async function openForm(id) {
+      let student = null;
+      if (id) {
+        try { student = await App.api('/students/' + id); }
+        catch (err) { return App.toast(err.message, 'error'); }
+      }
+      App.openModal(studentFormHtml(student));
+      document.getElementById('modalClose').onclick = App.closeModal;
+      document.getElementById('cancelBtn').onclick = App.closeModal;
+      document.getElementById('studentForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {};
+        new FormData(e.target).forEach((v, k) => { data[k] = v; });
+        try {
+          if (student && student.id) {
+            await App.api('/students/' + student.id, { method: 'PUT', body: data });
+            App.toast('修改成功');
+          } else {
+            await App.api('/students', { method: 'POST', body: data });
+            App.toast('新增成功');
+          }
+          App.closeModal();
+          load(currentPage);
+        } catch (err) { App.toast(err.message, 'error'); }
+      });
+    }
+
+    function bindRowButtons() {
+      document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', () => openForm(btn.dataset.id));
+      });
+      document.querySelectorAll('.btn-del').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('确定删除学生「' + btn.dataset.name + '」吗？此操作不可恢复。')) return;
+          try {
+            await App.api('/students/' + btn.dataset.id, { method: 'DELETE' });
+            App.toast('删除成功');
+            load(currentPage);
+          } catch (err) { App.toast(err.message, 'error'); }
+        });
+      });
+    }
+
+    (async () => {
+      currentUser = await App.requireLogin('ADMIN');
+      if (!currentUser) return;
+      document.getElementById('navbarSlot').innerHTML = App.nav(currentUser, 'admin');
+      App.bindLogout();
+      await load();
+      document.getElementById('searchBtn').onclick = () => load(1);
+      document.getElementById('resetBtn').onclick = () => { document.getElementById('keyword').value = ''; load(1); };
+      document.getElementById('addBtn').onclick = () => openForm(null);
+      document.getElementById('keyword').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') load(1);
+      });
+    })();
+  </script>
+</body>
+</html>
