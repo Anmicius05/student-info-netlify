@@ -8,12 +8,22 @@ function toNetlify(fn) {
     const headers = {};
     Object.keys(rawHeaders).forEach((k) => { headers[k.toLowerCase()] = rawHeaders[k]; });
 
+    const query = { ...(event.queryStringParameters || {}) };
+    const path = event.path || '';
+
+    // 兜底：Netlify 新版不会把重定向里的 ?id=:id 占位符替换进 query，
+    // 若前端未在 query 带 id，则从路径 /api/students/<id> 中解析。
+    if (!query.id) {
+      const m = path.match(/\/students\/([0-9]+)/);
+      if (m) query.id = m[1];
+    }
+
     const req = {
       method: (event.httpMethod || 'GET').toUpperCase(),
       headers,
-      query: event.queryStringParameters || {},
+      query,
       body: null,
-      path: event.path,
+      path,
     };
 
     if (event.body) {

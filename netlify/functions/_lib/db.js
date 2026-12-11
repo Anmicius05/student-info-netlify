@@ -7,7 +7,7 @@ function getPool() {
   if (!pool) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) {
-      throw new Error('DATABASE_URL 未配置，请在 Vercel 环境变量或本地 .env.local 中设置');
+      throw new Error('DATABASE_URL 未配置，请在 Netlify 站点 Environment variables 中设置（本地调试用 .env）');
     }
     pool = new Pool({
       connectionString,

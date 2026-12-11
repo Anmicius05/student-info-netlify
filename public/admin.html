@@ -130,7 +130,7 @@
     async function openForm(id) {
       let student = null;
       if (id) {
-        try { student = await App.api('/students/' + id); }
+        try { student = await App.api('/students/' + id + '?id=' + id); }
         catch (err) { return App.toast(err.message, 'error'); }
       }
       App.openModal(studentFormHtml(student));
@@ -142,7 +142,7 @@
         new FormData(e.target).forEach((v, k) => { data[k] = v; });
         try {
           if (student && student.id) {
-            await App.api('/students/' + student.id, { method: 'PUT', body: data });
+            await App.api('/students/' + student.id + '?id=' + student.id, { method: 'PUT', body: data });
             App.toast('修改成功');
           } else {
             await App.api('/students', { method: 'POST', body: data });
@@ -162,7 +162,7 @@
         btn.addEventListener('click', async () => {
           if (!confirm('确定删除学生「' + btn.dataset.name + '」吗？此操作不可恢复。')) return;
           try {
-            await App.api('/students/' + btn.dataset.id, { method: 'DELETE' });
+            await App.api('/students/' + btn.dataset.id + '?id=' + btn.dataset.id, { method: 'DELETE' });
             App.toast('删除成功');
             load(currentPage);
           } catch (err) { App.toast(err.message, 'error'); }

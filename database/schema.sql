@@ -48,3 +48,13 @@ WHERE NOT EXISTS (SELECT 1 FROM students WHERE sno = '20240002');
 INSERT INTO students(sno, name, gender, age, class_name, major, phone, email)
 SELECT '20240003', '王强', 1, 21, '计算机科学与技术2班', '计算机科学与技术', '13800138003', 'wangqiang@example.com'
 WHERE NOT EXISTS (SELECT 1 FROM students WHERE sno = '20240003');
+
+-- 演示学生账号：stu001 / 123456（密码已用 bcrypt cost=10 加密）
+-- 关联到学号 20240001（张伟），登录后「我的信息」可看到该档案
+INSERT INTO users(username, password_hash, role, real_name, sno, status)
+SELECT 'stu001', '$2a$10$HtjnhQNvWbnk4I2UGdpRou/Qtr5XJLqCPVyJ8rW4ms7ljLvgMNUZG', 'STUDENT', '张伟', '20240001', 1
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'stu001');
+
+-- 把演示学生档案关联到该账号（students-mine 通过 user_id 找到本人信息）
+UPDATE students SET user_id = (SELECT id FROM users WHERE username = 'stu001')
+WHERE sno = '20240001' AND user_id IS NULL;

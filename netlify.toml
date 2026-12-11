@@ -39,9 +39,11 @@
   to = "/.netlify/functions/students-list"
   status = 200
 
+# 详情/编辑/删除：不再用 ?id=:id 注入（Netlify 新版不会替换该占位符，导致后端读不到 id）
+# 改为由前端在 URL 上显式带 ?id=xxx，Netlify 会把原始 query 透传给函数
 [[redirects]]
   from = "/api/students/:id"
-  to = "/.netlify/functions/students-detail?id=:id"
+  to = "/.netlify/functions/students-detail"
   status = 200
 
 [[redirects]]

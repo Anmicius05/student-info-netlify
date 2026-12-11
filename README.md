@@ -18,6 +18,7 @@
 | 人性化界面 | ✅ 移动优先响应式布局、表单校验、Toast 提示、弹窗表单、删除确认 |
 | 部署平台 + NeoN + `DATABASE_URL` | ✅ Netlify Functions 用 `pg` + SSL 读环境变量 `DATABASE_URL` 连接 |
 | 预置管理员 `admin / admin` | ✅ `database/schema.sql` 中已初始化 |
+| 预置学生 `stu001 / 123456` | ✅ 关联学号 20240001（张伟），可登录查看本人信息 |
 
 ## 二、目录结构
 
